@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roulette AI Pro — Live Scanner</title>
+<style>
+:root{color-scheme:dark;--bg:#08110e;--panel:#12231c;--gold:#e7c46c;--muted:#a9b8ae;--line:#31503f}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#08110e,#10251b);color:#f4f6f2;font-family:system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:auto;padding:18px}
+header{text-align:center;padding:12px 0 18px}h1{margin:0;color:var(--gold);letter-spacing:1.5px;font-size:clamp(25px,6vw,36px)}.sub{color:var(--muted);font-size:14px;margin-top:5px}
+.panel{background:#12231c;border:1px solid var(--line);border-radius:17px;padding:15px;margin:13px 0;box-shadow:0 8px 30px #0003}
+h2{font-size:17px;margin:0 0 12px;color:var(--gold)}p{color:var(--muted);line-height:1.5;font-size:14px}
+video{width:100%;max-height:360px;background:#020504;border-radius:12px;object-fit:contain}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+button,select{border:0;border-radius:11px;padding:12px 15px;font-weight:700;font-size:14px}
+button{background:var(--gold);color:#172016;flex:1;min-width:130px}button.secondary{background:#294638;color:#fff}button:disabled{opacity:.45}
+select{background:#20382b;color:#fff;width:100%}
+.status{font-size:13px;color:#c7d7cb;margin-top:10px;min-height:20px}
+.numbers{display:flex;gap:7px;flex-wrap:wrap}
+.ball{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;border:1px solid #ffffff30}
+.red{background:#a92c31}.black{background:#171a19;border:1px solid #87918a}.green{background:#16834b}
+.top{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pick{background:#20382b;border:1px solid #45624d;border-radius:10px;text-align:center;padding:10px 2px;font-weight:800}
+.pick small{display:block;color:#b6c8ba;font-weight:500;font-size:10px;margin-top:3px}
+.note{font-size:12px;color:#9eafa3}
+label{display:block;font-size:13px;color:#cbd8ce;margin-bottom:7px}
+#manual{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#09150f;color:white;font-size:16px}
+footer{font-size:12px;color:#9eafa3;text-align:center;padding:12px}
+</style>
+</head>
+<body><main>
+<header><h1>ROULETTE AI PRO</h1><div class="sub">लाइव्ह कॅमेरा स्कॅनर · सांख्यिकीय विश्लेषण</div></header>
+<section class="panel">
+<h2>१. गेमचा स्क्रीन कॅमेऱ्याने स्कॅन करा</h2>
+<p>दुसऱ्या फोनवरील Roulette स्क्रीन या फोनच्या कॅमेऱ्यासमोर ठेवा. नंबर स्पष्ट दिसतील असा फोन स्थिर ठेवा.</p>
+<video id="video" autoplay playsinline muted></video>
+<div class="actions"><button id="start">कॅमेरा सुरू करा</button><button id="stop" class="secondary" disabled>थांबवा</button></div>
+<div class="status" id="status">कॅमेरा सुरू करण्यासाठी बटण दाबा.</div>
+<div class="actions"><button id="scan" class="secondary" disabled>आत्ताच स्कॅन करा</button></div>
+<p class="note">टीप: सतत स्कॅन करताना OCR स्क्रीनवरील प्रत्येक आकडा अचूक ओळखेलच असे नाही. चुकीचे नंबर खाली दुरुस्त करा.</p>
+</section>
+<section class="panel">
+<h2>२. ओळखलेले नंबर</h2>
+<label for="mode">Roulette प्रकार</label>
+<select id="mode"><option value="eu">युरोपियन (0–36)</option><option value="us">अमेरिकन (0–36 आणि 00)</option></select>
+<div class="status" id="ocrStatus">अजून नंबर स्कॅन केलेले नाहीत.</div>
+<div class="numbers" id="history"></div>
+<label for="manual" style="margin-top:14px">नंबर स्वतः दुरुस्त करा (नवीन ते जुने, स्वल्पविरामाने)</label>
+<input id="manual" placeholder="उदा. 17, 4, 0, 22, 9">
+<div class="actions"><button id="apply" class="secondary">नंबर लागू करा</button><button id="clear" class="secondary">इतिहास पुसा</button></div>
+</section>
+<section class="panel">
+<h2>३. २० संभाव्य नंबर — फक्त आकडेवारीवर आधारित</h2>
+<p>हे नंबर मागील नोंदींच्या frequency आणि अलीकडील वारंवारतेनुसार निवडले जातात. पुढचा spin भाकीत करत नाहीत.</p>
+<div class="top" id="picks"></div>
+<div class="status" id="analysis">विश्लेषणासाठी किमान एक नंबर नोंदवा.</div>
+</section>
+<footer>Roulette चे spins स्वतंत्र आणि अनिश्चित असतात. या ॲपमुळे जिंकण्याची शक्यता वाढते किंवा पुढचा नंबर कळतो, अशी हमी नाही. पैशांची जोखीम घेऊ नका.</footer>
+</main>
+<canvas id="canvas" hidden></canvas>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const video=document.getElementById('video'), statusEl=document.getElementById('status');
+const historyEl=document.getElementById('history'), picksEl=document.getElementById('picks');
+const ocrStatus=document.getElementById('ocrStatus'), manual=document.getElementById('manual');
+let stream=null, worker=null, history=[], busy=false, timer=null;
+const mode=()=>document.getElementById('mode').value;
+function valid(v){return v==='00'?mode()==='us':/^(?:[0-9]|[1-2][0-9]|3[0-6])$/.test(v)}
+function color(v){if(v==='0'||v==='00')return 'green';const reds=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);return reds.has(+v)?'red':'black'}
+function render(){
+ historyEl.innerHTML='';history.slice(0,10).forEach(v=>{let e=document.createElement('span');e.className='ball '+color(v);e.textContent=v;historyEl.append(e)});
+ picksEl.innerHTML='';
+ const max=mode()==='eu'?37:38, all=Array.from({length:37},(_,i)=>String(i));if(mode()==='us')all.push('00');
+ const counts=Object.fromEntries(all.map(v=>[v,0]));history.forEach((v,i)=>{if(v in counts)counts[v]+=Math.max(1,10-i)});
+ const ranked=all.map(v=>({v,s:counts[v]})).sort((a,b)=>b.s-a.s||Number(a.v==='00'?37:a.v)-Number(b.v==='00'?37:b.v));
+ // If no data, show 20 numbers as a neutral sample list, not a forecast.
+ const chosen=(history.length?ranked.slice(0,20):all.slice(0,20).map(v=>({v,s:0})));
+ chosen.forEach((x,i)=>{let e=document.createElement('div');e.className='pick';e.textContent=x.v;let sm=document.createElement('small');sm.textContent=history.length?`नोंद ${x.s}`:'नमुना';e.append(sm);picksEl.append(e)});
+ document.getElementById('analysis').textContent=history.length?`नोंदवलेले निकाल: ${history.length}. हा फक्त मागील डेटाचा सारांश आहे; प्रत्येक नंबरचा वास्तविक पुढील-spin chance समान असतो (${(100/max).toFixed(2)}% fair wheel गृहीत धरून).`:'विश्लेषणासाठी किमान एक नंबर नोंदवा.';
+ manual.value=history.join(', ');
+}
+function addDetected(vals){
+ let accepted=vals.filter(valid);
+ if(!accepted.length){ocrStatus.textContent='नंबर स्पष्ट ओळखता आले नाहीत. स्क्रीन जवळ आणा किंवा नंबर स्वतः भरा.';return}
+ // OCR order is uncertain: append only numbers not already present in current 10.
+ for(const v of accepted){if(!history.includes(v)){history.unshift(v);if(history.length>10)history.pop()}}
+ ocrStatus.textContent=`ओळखलेले नंबर: ${accepted.slice(0,10).join(', ')}. क्रम तपासून आवश्यक असल्यास दुरुस्त करा.`;
+ render();
+}
+async function scan(){
+ if(!stream||busy)return;busy=true;document.getElementById('scan').disabled=true;
+ try{
+  const c=document.getElementById('canvas'),w=video.videoWidth,h=video.videoHeight;
+  if(!w||!h)throw new Error('कॅमेरा तयार नाही.');
+  c.width=w;c.height=h;c.getContext('2d').drawImage(video,0,0,w,h);
+  if(!worker){statusEl.textContent='OCR engine लोड होत आहे…';worker=await Tesseract.createWorker('eng');await worker.setParameters({tessedit_char_whitelist:'0123456789'});}
+  statusEl.textContent='स्क्रीन वाचत आहे…';
+  const {data}=await worker.recognize(c);
+  const tokens=(data.text.match(/\b(?:00|3[0-6]|[12]?[0-9])\b/g)||[]);
+  addDetected(tokens);
+  statusEl.textContent='स्कॅन पूर्ण. नंबर अचूक आहेत का ते तपासा.';
+ }catch(e){statusEl.textContent='स्कॅन अयशस्वी: '+e.message+' — नंबर स्वतः भरू शकता.'}
+ finally{busy=false;document.getElementById('scan').disabled=!stream;}
+}
+document.getElementById('start').onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;
+ document.getElementById('start').disabled=true;document.getElementById('stop').disabled=false;document.getElementById('scan').disabled=false;
+ statusEl.textContent='कॅमेरा सुरू आहे. दर ५ सेकंदांनी स्कॅन होईल.';timer=setInterval(scan,5000);
+ }catch(e){statusEl.textContent='कॅमेरा सुरू झाला नाही. ब्राउझरला Camera permission द्या आणि HTTPS/localhost वापरा.'}
+};
+document.getElementById('stop').onclick=()=>{if(timer)clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;document.getElementById('start').disabled=false;document.getElementById('stop').disabled=true;document.getElementById('scan').disabled=true;statusEl.textContent='कॅमेरा थांबवला.'};
+document.getElementById('scan').onclick=scan;
+document.getElementById('apply').onclick=()=>{const vals=manual.value.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean);const good=vals.filter(valid).slice(0,10);history=good;ocrStatus.textContent=`${good.length} नंबर लागू केले.`;render()};
+document.getElementById('clear').onclick=()=>{history=[];ocrStatus.textContent='इतिहास पुसला.';render()};
+document.getElementById('mode').onchange=()=>{history=history.filter(valid);render()};
+render();
+</script></body></html>
